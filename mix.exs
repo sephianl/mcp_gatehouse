@@ -1,7 +1,7 @@
 defmodule McpGatehouse.MixProject do
   use Mix.Project
 
-  @version "0.2.0"
+  @version "0.2.1"
   @source_url "https://github.com/sephianl/mcp_gatehouse"
 
   def project do
@@ -58,7 +58,7 @@ defmodule McpGatehouse.MixProject do
   defp deps do
     [
       {:ash, "~> 3.33"},
-      {:ash_ai, github: "sephianl/ash_ai", ref: "80249caa3b1231d080a41ccbdcc3dd409b61543b"},
+      {:ash_ai, github: "sephianl/ash_ai", ref: "5df553df2799a363c305ed8b5f90c46d4b8df10f"},
       {:plug, "~> 1.17"},
       {:jason, "~> 1.4"},
       {:hammer, "~> 7.5"},
