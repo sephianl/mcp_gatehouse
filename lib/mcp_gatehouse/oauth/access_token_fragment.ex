@@ -13,6 +13,9 @@ defmodule McpGatehouse.OAuth.AccessTokenFragment do
 
   The host owns the module, domain, data layer, table and any foreign keys on
   `user_id` and `company_id` (declare them with `define_attribute?: false`).
+  It also declares `company_id` itself, a `:uuid`: `allow_nil?: false` on a
+  server whose tokens all reach a tenant, nullable on one whose owners belong to
+  none (`c:McpGatehouse.Server.consent_identity/1`).
   Every action is authorized for `McpGatehouse.OAuth.ServerActor` only.
   """
   use Spark.Dsl.Fragment, of: Ash.Resource, authorizers: [Ash.Policy.Authorizer]
@@ -76,11 +79,12 @@ defmodule McpGatehouse.OAuth.AccessTokenFragment do
 
       argument :client_id, :string, allow_nil?: false
       argument :user_id, :uuid, allow_nil?: false
-      argument :company_id, :uuid, allow_nil?: false
+      argument :company_id, :uuid, allow_nil?: true
 
       filter expr(
-               client_id == ^arg(:client_id) and user_id == ^arg(:user_id) and
-                 company_id == ^arg(:company_id) and is_nil(revoked_at)
+               client_id == ^arg(:client_id) and user_id == ^arg(:user_id) and is_nil(revoked_at) and
+                 (company_id == ^arg(:company_id) or
+                    (is_nil(company_id) and is_nil(^arg(:company_id))))
              )
     end
 
@@ -112,7 +116,6 @@ defmodule McpGatehouse.OAuth.AccessTokenFragment do
 
     attribute :client_id, :string, allow_nil?: false
     attribute :user_id, :uuid, allow_nil?: false
-    attribute :company_id, :uuid, allow_nil?: false
     attribute :scopes, {:array, :string}, allow_nil?: false
     attribute :expires_at, :utc_datetime_usec, allow_nil?: false
     attribute :revoked_at, :utc_datetime_usec

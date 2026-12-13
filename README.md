@@ -49,7 +49,7 @@ single-tenant app can use one fixed tenant id.
 ```elixir
 def deps do
   [
-    {:mcp_gatehouse, github: "sephianl/mcp_gatehouse", tag: "v0.1.0"},
+    {:mcp_gatehouse, github: "sephianl/mcp_gatehouse", tag: "v0.2.0"},
     {:simple_sat, "~> 0.1"}
   ]
 end
@@ -107,6 +107,12 @@ defmodule MyApp.Mcp.OAuth.AccessToken do
       reference :user, on_delete: :delete
       reference :company, on_delete: :delete
     end
+  end
+
+  attributes do
+    # Declared here, not by the fragment: required while every owner belongs to a
+    # tenant, nullable on a server for owners outside every tenant (see `path/0`).
+    attribute :company_id, :uuid, allow_nil?: false
   end
 
   relationships do
@@ -199,7 +205,7 @@ end
 | `endpoint/0` | Every advertised URL is built from its `url/0` and `path/1`. |
 | `client_resource/0`, `authorization_code_resource/0`, `access_token_resource/0` | Your resources from step 1. |
 | `load_user/2` | Loads the actor for a token, on every request and every refresh. Must load within the tenant; return `:error` for a user that no longer exists or may no longer sign in. |
-| `consent_identity/1` | Who a signed-in user approves access as: `{:ok, user_id, company_id}`, or `:error` to refuse (fails closed with `access_denied`). |
+| `consent_identity/1` | Who a signed-in user approves access as: `{:ok, user_id, company_id}`, or `:error` to refuse (fails closed with `access_denied`). A nil `company_id` issues a token that reaches no tenant, for owners outside every tenant. |
 | `capture_event/4` | Sends one analytics event; must return `:ok`. A crash is logged, not passed on to the response. |
 
 Optional callbacks:
@@ -211,13 +217,22 @@ Optional callbacks:
 | `analytics_payloads/0` | `:input` — `:envelope` (no arguments), `:input` (arguments and error messages) or `:full` (adds responses) |
 | `trusted_proxies/0` | `[]` — addresses or CIDR ranges trusted to append to `X-Forwarded-For` |
 | `refresh_idle_ttl/0` | 90 days, in seconds — how long a refresh token may sit unused |
+| `path/0` | `"/mcp"` — where this server is mounted, for a host serving a second MCP (see below) |
 
 ### 4. Router
 
-The paths are fixed: `/mcp`, `/mcp/oauth/{authorize,token,register,revoke}`
+By default the paths are `/mcp`, `/mcp/oauth/{authorize,token,register,revoke}`
 and `/.well-known/oauth-{protected-resource,authorization-server}`, relative to
 the endpoint. The discovery documents advertise exactly these, so mount every
 route exactly there.
+
+A second MCP on the same host, such as one for your own staff, implements
+`path/0` (say `"/admin/mcp"`) on its own server module with its own three
+resources. It then lives at `/admin/mcp` and `/admin/mcp/oauth/...`, its issuer is
+the endpoint URL plus `/admin/mcp`, and its discovery documents sit at
+`/.well-known/oauth-protected-resource/admin/mcp` and
+`/.well-known/oauth-authorization-server/admin/mcp` (RFC 9728, RFC 8414): route
+those through a pipeline naming that server.
 
 ```elixir
 pipeline :mcp_oauth do

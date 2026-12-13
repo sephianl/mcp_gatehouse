@@ -60,7 +60,7 @@ defmodule McpGatehouse.Plug.AnalyticsTest do
     assert company_id == user.company_id
     assert properties[:"$mcp_tool_name"] == "list_widgets"
     assert properties[:"$mcp_server_name"] == "Test MCP"
-    assert properties[:"$mcp_server_version"] == "0.1.0"
+    assert properties[:"$mcp_server_version"] == to_string(Application.spec(:mcp_gatehouse, :vsn))
     assert properties[:"$mcp_client_name"] == "claude-desktop"
     assert properties[:"$mcp_client_version"] == "9.9.9"
     assert properties[:"$mcp_protocol_version"] == Flow.protocol_version()
