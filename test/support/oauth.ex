@@ -6,6 +6,9 @@ defmodule McpGatehouse.Test.OAuth do
     resource McpGatehouse.Test.Client
     resource McpGatehouse.Test.AuthorizationCode
     resource McpGatehouse.Test.AccessToken
+    resource McpGatehouse.Test.StaffClient
+    resource McpGatehouse.Test.StaffAuthorizationCode
+    resource McpGatehouse.Test.StaffAccessToken
   end
 end
 
@@ -39,6 +42,10 @@ defmodule McpGatehouse.Test.AuthorizationCode do
     private? true
   end
 
+  attributes do
+    attribute :company_id, :uuid, allow_nil?: false
+  end
+
   actions do
     update :expire do
       require_atomic? false
@@ -69,6 +76,10 @@ defmodule McpGatehouse.Test.AccessToken do
     private? true
   end
 
+  attributes do
+    attribute :company_id, :uuid, allow_nil?: false
+  end
+
   code_interface do
     define :backdate, args: [:seconds]
   end
@@ -94,6 +105,62 @@ defmodule McpGatehouse.Test.AccessToken do
         )
       end
     end
+  end
+
+  # Ash.DataLayer.Verifiers.RequirePreCheckWith: ETS cannot enforce identities; Postgres hosts do.
+  @spec testing_identities() :: true
+  def testing_identities, do: true
+end
+
+defmodule McpGatehouse.Test.StaffClient do
+  @moduledoc "The tenantless server's client resource, kept apart so a client registered on one server is unknown to the other."
+  use Ash.Resource,
+    domain: McpGatehouse.Test.OAuth,
+    data_layer: Ash.DataLayer.Ets,
+    fragments: [McpGatehouse.OAuth.ClientFragment]
+
+  ets do
+    private? true
+  end
+
+  # Ash.DataLayer.Verifiers.RequirePreCheckWith: ETS cannot enforce identities; Postgres hosts do.
+  @spec testing_identities() :: true
+  def testing_identities, do: true
+end
+
+defmodule McpGatehouse.Test.StaffAuthorizationCode do
+  @moduledoc "The tenantless server's authorization codes, whose owners carry no company."
+  use Ash.Resource,
+    domain: McpGatehouse.Test.OAuth,
+    data_layer: Ash.DataLayer.Ets,
+    fragments: [McpGatehouse.OAuth.AuthorizationCodeFragment]
+
+  ets do
+    private? true
+  end
+
+  attributes do
+    attribute :company_id, :uuid, allow_nil?: true
+  end
+
+  # Ash.DataLayer.Verifiers.RequirePreCheckWith: ETS cannot enforce identities; Postgres hosts do.
+  @spec testing_identities() :: true
+  def testing_identities, do: true
+end
+
+defmodule McpGatehouse.Test.StaffAccessToken do
+  @moduledoc "The tenantless server's access tokens, which reach no tenant."
+  use Ash.Resource,
+    domain: McpGatehouse.Test.OAuth,
+    data_layer: Ash.DataLayer.Ets,
+    fragments: [McpGatehouse.OAuth.AccessTokenFragment]
+
+  ets do
+    private? true
+  end
+
+  attributes do
+    attribute :company_id, :uuid, allow_nil?: true
   end
 
   # Ash.DataLayer.Verifiers.RequirePreCheckWith: ETS cannot enforce identities; Postgres hosts do.

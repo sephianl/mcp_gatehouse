@@ -221,3 +221,44 @@ defmodule McpGatehouse.Test.LazyServer do
   @impl true
   def refresh_idle_ttl, do: 42
 end
+
+defmodule McpGatehouse.Test.StaffServer do
+  @moduledoc """
+  A second host server on the same endpoint, mounted at `/admin/mcp`, for owners
+  outside every tenant: its tokens carry no company.
+  """
+  @behaviour McpGatehouse.Server
+
+  alias McpGatehouse.Test.Staff
+
+  @impl true
+  def otp_app, do: :mcp_gatehouse
+
+  @impl true
+  def server_name, do: "Test staff MCP"
+
+  @impl true
+  def endpoint, do: McpGatehouse.Test.Endpoint
+
+  @impl true
+  def client_resource, do: McpGatehouse.Test.StaffClient
+
+  @impl true
+  def authorization_code_resource, do: McpGatehouse.Test.StaffAuthorizationCode
+
+  @impl true
+  def access_token_resource, do: McpGatehouse.Test.StaffAccessToken
+
+  @impl true
+  def load_user(user_id, company_id), do: Staff.load(user_id, company_id)
+
+  @impl true
+  def consent_identity(%Staff{id: id}), do: {:ok, id, nil}
+  def consent_identity(_tenant_user), do: :error
+
+  @impl true
+  def capture_event(_event, _distinct_id, _company_id, _properties), do: :ok
+
+  @impl true
+  def path, do: "/admin/mcp"
+end

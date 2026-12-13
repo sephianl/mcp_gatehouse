@@ -11,6 +11,7 @@ defmodule McpGatehouse.OAuth.AuthorizationCodeFragment do
 
   The host owns the module, domain, data layer, table and any foreign keys on
   `user_id` and `company_id` (declare them with `define_attribute?: false`).
+  It also declares `company_id` itself, as on its access token resource.
   Every action is authorized for `McpGatehouse.OAuth.ServerActor` only.
   """
   use Spark.Dsl.Fragment, of: Ash.Resource, authorizers: [Ash.Policy.Authorizer]
@@ -85,7 +86,6 @@ defmodule McpGatehouse.OAuth.AuthorizationCodeFragment do
 
     attribute :client_id, :string, allow_nil?: false
     attribute :user_id, :uuid, allow_nil?: false
-    attribute :company_id, :uuid, allow_nil?: false
     attribute :redirect_uri, :string, allow_nil?: false
     attribute :code_challenge, :string, allow_nil?: false
 

@@ -12,8 +12,14 @@ defmodule McpGatehouse.Plug.Metadata do
 
   `resource` must equal the URL the user typed into their client character for
   character, or the client rejects the server — which is why it is derived from
-  the endpoint rather than configured separately. `issuer` and
-  `authorization_servers` are the endpoint URL exactly, with nothing appended.
+  the endpoint and the server's mount path rather than configured separately.
+  `issuer` and `authorization_servers` are `McpGatehouse.Server.Callbacks.issuer/1`.
+
+  A server with its own `c:McpGatehouse.Server.path/0` serves both documents at
+  the path-suffixed well-known locations instead:
+
+      get "/oauth-protected-resource/admin/mcp", McpGatehouse.Plug.Metadata, document: :protected_resource
+      get "/oauth-authorization-server/admin/mcp", McpGatehouse.Plug.Metadata, document: :authorization_server
 
   `authorization_response_iss_parameter_supported` advertises the RFC 9207 `iss`
   parameter `McpGatehouse.OAuth.Authorization` adds to every callback.
@@ -42,7 +48,7 @@ defmodule McpGatehouse.Plug.Metadata do
 
   defp document(:protected_resource, server) do
     %{
-      resource: Callbacks.url(server, "/mcp"),
+      resource: Callbacks.resource_url(server),
       authorization_servers: [Callbacks.issuer(server)],
       scopes_supported: Scopes.all(),
       bearer_methods_supported: ["header"]
@@ -52,10 +58,10 @@ defmodule McpGatehouse.Plug.Metadata do
   defp document(:authorization_server, server) do
     %{
       issuer: Callbacks.issuer(server),
-      authorization_endpoint: Callbacks.url(server, "/mcp/oauth/authorize"),
-      token_endpoint: Callbacks.url(server, "/mcp/oauth/token"),
-      registration_endpoint: Callbacks.url(server, "/mcp/oauth/register"),
-      revocation_endpoint: Callbacks.url(server, "/mcp/oauth/revoke"),
+      authorization_endpoint: Callbacks.oauth_url(server, "authorize"),
+      token_endpoint: Callbacks.oauth_url(server, "token"),
+      registration_endpoint: Callbacks.oauth_url(server, "register"),
+      revocation_endpoint: Callbacks.oauth_url(server, "revoke"),
       response_types_supported: ["code"],
       grant_types_supported: ["authorization_code", "refresh_token"],
       code_challenge_methods_supported: ["S256"],

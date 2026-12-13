@@ -7,10 +7,12 @@ defmodule McpGatehouse.Test.OAuthRoute do
   @behaviour Plug
 
   @impl true
-  def init({plug, opts}) do
+  def init({plug, opts}), do: init({McpGatehouse.Test.Server, plug, opts})
+
+  def init({server, plug, opts}) do
     Enum.map(
       [
-        {McpGatehouse.Plug.Server, server: McpGatehouse.Test.Server},
+        {McpGatehouse.Plug.Server, server: server},
         {McpGatehouse.Plug.RateLimit, prefix: "mcp_oauth", limit: 60},
         {plug, opts}
       ],
@@ -48,6 +50,19 @@ defmodule McpGatehouse.Test.McpPipeline do
     mcp_name: "Test MCP"
 end
 
+defmodule McpGatehouse.Test.StaffMcpPipeline do
+  @moduledoc "The tenantless server's `:mcp` pipeline, the same plugs as `McpGatehouse.Test.McpPipeline` on `McpGatehouse.Test.StaffServer`."
+  use Plug.Builder
+
+  plug McpGatehouse.Plug.Server, server: McpGatehouse.Test.StaffServer
+  plug McpGatehouse.Plug.Bearer
+
+  plug AshAi.Mcp.Router,
+    tools: [:list_widgets, :report_missing_capability],
+    otp_app: :mcp_gatehouse,
+    mcp_name: "Test staff MCP"
+end
+
 defmodule McpGatehouse.Test.Router do
   @moduledoc """
   A host router mounting every library plug the way the README wires them into
@@ -66,6 +81,7 @@ defmodule McpGatehouse.Test.Router do
   alias McpGatehouse.Plug.Revocation
   alias McpGatehouse.Plug.Token
   alias McpGatehouse.Test.OAuthRoute
+  alias McpGatehouse.Test.StaffServer
 
   plug Plug.Parsers, parsers: [:urlencoded, :json], pass: ["*/*"], json_decoder: Jason
   plug :match
@@ -78,6 +94,20 @@ defmodule McpGatehouse.Test.Router do
   get "/.well-known/oauth-authorization-server",
     to: OAuthRoute,
     init_opts: {Metadata, document: :authorization_server}
+
+  get "/.well-known/oauth-protected-resource/admin/mcp",
+    to: OAuthRoute,
+    init_opts: {StaffServer, Metadata, document: :protected_resource}
+
+  get "/.well-known/oauth-authorization-server/admin/mcp",
+    to: OAuthRoute,
+    init_opts: {StaffServer, Metadata, document: :authorization_server}
+
+  post "/admin/mcp/oauth/register", to: OAuthRoute, init_opts: {StaffServer, Registration, []}
+  post "/admin/mcp/oauth/token", to: OAuthRoute, init_opts: {StaffServer, Token, []}
+  post "/admin/mcp/oauth/revoke", to: OAuthRoute, init_opts: {StaffServer, Revocation, []}
+
+  forward "/admin/mcp", to: McpGatehouse.Test.StaffMcpPipeline
 
   post "/mcp/oauth/register", to: OAuthRoute, init_opts: {Registration, []}
   post "/mcp/oauth/token", to: OAuthRoute, init_opts: {Token, []}

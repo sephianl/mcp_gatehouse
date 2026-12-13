@@ -49,8 +49,11 @@ defmodule McpGatehouse.Server do
   company_id`), so a user cannot be resolved across companies. The plugs reject
   `{:ok, nil}`, and an actor whose `:company_id` differs from `company_id`.
   Return `:error` for a user that no longer exists or may no longer sign in.
+
+  `company_id` is nil only on a server whose owners belong to no tenant (see
+  `c:consent_identity/1`).
   """
-  @callback load_user(user_id :: String.t(), company_id :: String.t()) ::
+  @callback load_user(user_id :: String.t(), company_id :: String.t() | nil) ::
               {:ok, actor :: term()} | :error
 
   @doc """
@@ -60,9 +63,13 @@ defmodule McpGatehouse.Server do
   fails closed with `access_denied`. The identity is taken from the signed-in
   user only, never from anything the client sent, so the tenant a token reaches
   is fixed by the human who consented.
+
+  A server for owners outside every tenant, such as the host's own staff,
+  returns a nil company: its tokens then carry no tenant, and the host decides
+  per request what they reach.
   """
   @callback consent_identity(user :: term()) ::
-              {:ok, user_id :: String.t(), company_id :: String.t()} | :error
+              {:ok, user_id :: String.t(), company_id :: String.t() | nil} | :error
 
   @doc "Sends one analytics event. Called from a `before_send` hook; it must return `:ok`."
   @callback capture_event(
@@ -98,9 +105,23 @@ defmodule McpGatehouse.Server do
   @doc "Seconds a refresh token may sit unused before it stops rotating. Defaults to 90 days."
   @callback refresh_idle_ttl() :: pos_integer()
 
+  @doc """
+  Where this server's MCP endpoint is mounted, for a host that serves more than
+  one. Its OAuth endpoints then live under `<path>/oauth/`, its issuer is the
+  endpoint URL plus `path`, and both discovery documents sit at their RFC 9728
+  and RFC 8414 locations for that path: `/.well-known/oauth-protected-resource<path>`
+  and `/.well-known/oauth-authorization-server<path>`.
+
+  Leave it out for a single MCP at `/mcp`, discovered at the bare well-known
+  paths with the endpoint URL as issuer, as clients registered before it existed
+  expect.
+  """
+  @callback path() :: String.t()
+
   @optional_callbacks context: 1,
                       filtered_parameters: 0,
                       analytics_payloads: 0,
                       trusted_proxies: 0,
-                      refresh_idle_ttl: 0
+                      refresh_idle_ttl: 0,
+                      path: 0
 end

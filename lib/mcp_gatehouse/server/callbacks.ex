@@ -8,9 +8,10 @@ defmodule McpGatehouse.Server.Callbacks do
   dev and test would silently swap a host's answer for the default on the first
   request of a fresh VM.
 
-  `issuer/1` is the endpoint URL exactly, with no trailing slash or path: RFC
-  8414 clients compare it character for character, and already-registered
-  clients hold the value they were first given.
+  `issuer/1` is the endpoint URL exactly, with no trailing slash, unless the
+  server names its own `c:McpGatehouse.Server.path/0`: RFC 8414 clients compare
+  it character for character, and already-registered clients hold the value they
+  were first given.
   """
 
   @default_filtered_parameters ~w(password token secret code_verifier code_challenge)
@@ -49,18 +50,43 @@ defmodule McpGatehouse.Server.Callbacks do
     endpoint.url() <> endpoint.path(path)
   end
 
-  @doc "The authorization server's issuer identifier: the endpoint URL exactly."
+  @doc "The MCP endpoint's absolute URL, the protected resource clients name."
+  @spec resource_url(module()) :: String.t()
+  def resource_url(server), do: url(server, mount_path(server))
+
+  @doc "The absolute URL of one of the server's OAuth endpoints, such as `\"token\"`."
+  @spec oauth_url(module(), String.t()) :: String.t()
+  def oauth_url(server, endpoint_name), do: url(server, oauth_path(server, endpoint_name))
+
+  @doc "The path of one of the server's OAuth endpoints, such as `\"register\"`."
+  @spec oauth_path(module(), String.t()) :: String.t()
+  def oauth_path(server, endpoint_name), do: mount_path(server) <> "/oauth/" <> endpoint_name
+
+  @doc "Where a client fetches the RFC 9728 protected-resource metadata; the bearer challenge names it."
+  @spec protected_resource_metadata_url(module()) :: String.t()
+  def protected_resource_metadata_url(server),
+    do: url(server, "/.well-known/oauth-protected-resource" <> discovery_suffix(server))
+
+  @doc """
+  The authorization server's issuer identifier: the endpoint URL exactly, or for
+  a server with its own `c:McpGatehouse.Server.path/0` the endpoint URL plus that
+  path.
+  """
   @spec issuer(module()) :: String.t()
-  def issuer(server), do: server.endpoint().url()
+  def issuer(server), do: server.endpoint().url() <> discovery_suffix(server)
+
+  defp mount_path(server), do: optional(server, :path, [], "/mcp")
+
+  defp discovery_suffix(server), do: optional(server, :path, [], "")
 
   @doc """
   Loads the actor behind a grant and checks it belongs to the grant's company.
 
   `{:ok, nil}` and an actor whose `:company_id` is not `company_id` are refused
   here, so a host loader that forgot its tenant cannot authenticate across
-  companies.
+  companies. A grant without a company accepts only an actor without one.
   """
-  @spec load_owner(module(), String.t(), String.t()) :: {:ok, term()} | :error
+  @spec load_owner(module(), String.t(), String.t() | nil) :: {:ok, term()} | :error
   def load_owner(server, user_id, company_id) do
     case server.load_user(user_id, company_id) do
       {:ok, actor} -> owned_by(actor, company_id)

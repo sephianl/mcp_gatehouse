@@ -98,7 +98,7 @@ defmodule McpGatehouse.Plug.Bearer do
   end
 
   defp challenge(server, :missing) do
-    ~s(Bearer resource_metadata="#{Callbacks.url(server, "/.well-known/oauth-protected-resource")}")
+    ~s(Bearer resource_metadata="#{Callbacks.protected_resource_metadata_url(server)}")
   end
 
   defp challenge(server, :invalid), do: challenge(server, :missing) <> ~s(, error="invalid_token")

@@ -189,16 +189,17 @@ defmodule McpGatehouse.OAuth.Authorization do
   defp registered_client(server, client_id) do
     case Lookup.fetch_client(server, client_id) do
       {:ok, client} -> {:ok, client}
-      :error -> unknown_client()
+      :error -> unknown_client(server)
     end
   end
 
-  defp unknown_client do
+  defp unknown_client(server) do
     {:error,
      %{
        error: "invalid_client",
        error_description:
-         "this client_id is not registered; discard any stored registration and register again at /mcp/oauth/register"
+         "this client_id is not registered; discard any stored registration and register again at " <>
+           Callbacks.oauth_path(server, "register")
      }}
   end
 
