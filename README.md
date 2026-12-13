@@ -49,7 +49,7 @@ single-tenant app can use one fixed tenant id.
 ```elixir
 def deps do
   [
-    {:mcp_gatehouse, github: "sephianl/mcp_gatehouse", tag: "v0.2.0"},
+    {:mcp_gatehouse, github: "sephianl/mcp_gatehouse", tag: "v0.2.1"},
     {:simple_sat, "~> 0.1"}
   ]
 end
