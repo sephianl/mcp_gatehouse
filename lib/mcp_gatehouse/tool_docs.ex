@@ -25,9 +25,11 @@ defmodule McpGatehouse.ToolDocs do
   def paging do
     """
     Records come back as a page: `results`, plus `has_more` saying whether another page
-    exists. At most #{@page_cap} records come back per call. A larger `limit` is refused with
-    an error naming the cap rather than quietly trimmed, so page with `limit: #{@page_cap}`
-    and, while `has_more` is true, pass the page's `end_keyset` as `after`.\
+    exists. At most #{@page_cap} records come back per call, and a larger `limit` is refused with
+    an error naming the cap rather than quietly trimmed. A page also ends early, with
+    fewer than `limit` records, when more would make it too large to read in one answer.
+    So page with `limit: #{@page_cap}` and, while `has_more` is true,
+    pass the page's `end_keyset` as `after`.\
     """
   end
 

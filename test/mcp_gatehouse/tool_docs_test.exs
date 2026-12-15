@@ -53,6 +53,10 @@ defmodule McpGatehouse.ToolDocsTest do
     test "tells the model to follow the keyset" do
       assert ToolDocs.paging() =~ "pass the page's `end_keyset` as `after`"
     end
+
+    test "warns that a page of wide records can end before its limit" do
+      assert ToolDocs.paging() =~ "fewer than `limit`"
+    end
   end
 
   describe "grouping/1" do
