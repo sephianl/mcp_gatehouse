@@ -58,7 +58,7 @@ defmodule McpGatehouse.MixProject do
   defp deps do
     [
       {:ash, "~> 3.33"},
-      {:ash_ai, github: "sephianl/ash_ai", ref: "5df553df2799a363c305ed8b5f90c46d4b8df10f"},
+      {:ash_ai, github: "sephianl/ash_ai", ref: "97bcc806556b8d2c59282ffa56f353b207158e8c"},
       {:plug, "~> 1.17"},
       {:jason, "~> 1.4"},
       {:hammer, "~> 7.5"},
